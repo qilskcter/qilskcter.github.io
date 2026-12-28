@@ -23,6 +23,252 @@ import { useLanyard } from 'react-use-lanyard';
 
 const HOME_TEXT = "Hello, I'm qilskcter";
 const SAMPLE_GRID = 40;
+const DEFAULT_SPEC_RAD = (-3 * Math.PI) / 4;
+const SPEC_PROXIMITY_PX = 260;
+
+function measureElementDocBox(el) {
+  let docLeft = 0;
+  let docTop = 0;
+  let cur = el;
+  while (cur) {
+    docLeft += cur.offsetLeft || 0;
+    docTop += cur.offsetTop || 0;
+    cur = cur.offsetParent;
+  }
+  return {
+    docLeft,
+    docTop,
+    width: el.offsetWidth || 1,
+    height: el.offsetHeight || 1,
+  };
+}
+
+/**
+ * Mirrors @moerat/liquid-glass specular pointer physics (atan2 light axis +
+ * 0.09s exponential smoothing + proximity rim/surface hotspot) on native
+ * compositor-scrolled .lg-frosted-card elements with zero layout thrashing.
+ */
+function useFrostedCardsSpecular(routeKey) {
+  const pointerRef = useRef({ x: 0, y: 0, active: false });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const finePointer = window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!finePointer || reducedMotion) return undefined;
+
+    const cardEls = Array.from(document.querySelectorAll('.lg-frosted-card'));
+    if (cardEls.length === 0) return undefined;
+
+    const items = cardEls.map((el) => {
+      const box = measureElementDocBox(el);
+      return {
+        el,
+        ...box,
+        angle: DEFAULT_SPEC_RAD,
+        prox: 0,
+        mx: box.width * 0.5,
+        my: 0,
+        hasPos: false,
+        lastAngleStr: '',
+        lastProxStr: '',
+        lastMxStr: '',
+        lastMyStr: '',
+      };
+    });
+
+    const remeasureAll = () => {
+      for (let i = 0; i < items.length; i += 1) {
+        const box = measureElementDocBox(items[i].el);
+        items[i].docLeft = box.docLeft;
+        items[i].docTop = box.docTop;
+        items[i].width = box.width;
+        items[i].height = box.height;
+      }
+    };
+
+    let rafId = 0;
+    let lastTime = 0;
+
+    const tick = (now) => {
+      rafId = 0;
+      const dt = lastTime ? Math.min(0.064, Math.max(0.001, (now - lastTime) / 1000)) : 1 / 60;
+      lastTime = now;
+
+      const alpha = 1 - Math.exp(-dt / 0.09);
+      const posAlpha = 1 - Math.exp(-dt / 0.055);
+      const scrollX = window.scrollX || window.pageXOffset || 0;
+      const scrollY = window.scrollY || window.pageYOffset || 0;
+      const vh = window.innerHeight || 0;
+      const ptr = pointerRef.current;
+
+      let stillMoving = false;
+
+      for (let i = 0; i < items.length; i += 1) {
+        const item = items[i];
+        const left = item.docLeft - scrollX;
+        const top = item.docTop - scrollY;
+
+        if (top > vh + SPEC_PROXIMITY_PX + 40 || top + item.height < -(SPEC_PROXIMITY_PX + 40)) {
+          continue;
+        }
+
+        const cx = left + item.width * 0.5;
+        const cy = top + item.height * 0.5;
+
+        let targetAngle = DEFAULT_SPEC_RAD;
+        let targetProx = 0;
+        let targetMx = item.mx;
+        let targetMy = item.my;
+
+        if (ptr.active) {
+          const dx = ptr.x - cx;
+          const dy = ptr.y - cy;
+          if (Math.hypot(dx, dy) > 1) {
+            targetAngle = Math.atan2(dy, dx);
+          }
+
+          targetMx = ptr.x - left;
+          targetMy = ptr.y - top;
+
+          const outX = Math.max(left - ptr.x, 0, ptr.x - (left + item.width));
+          const outY = Math.max(top - ptr.y, 0, ptr.y - (top + item.height));
+          const dist = Math.hypot(outX, outY);
+          if (dist < SPEC_PROXIMITY_PX) {
+            const t = 1 - dist / SPEC_PROXIMITY_PX;
+            targetProx = t * t * (3 - 2 * t);
+          }
+        }
+
+        let diff = (targetAngle - item.angle) % (Math.PI * 2);
+        if (diff > Math.PI) diff -= Math.PI * 2;
+        if (diff < -Math.PI) diff += Math.PI * 2;
+
+        if (Math.abs(diff) > 0.002) {
+          item.angle += diff * alpha;
+          stillMoving = true;
+        } else {
+          item.angle = targetAngle;
+        }
+
+        if (Math.abs(targetProx - item.prox) > 0.002) {
+          item.prox += (targetProx - item.prox) * alpha;
+          stillMoving = true;
+        } else {
+          item.prox = targetProx;
+        }
+
+        if (ptr.active) {
+          if (!item.hasPos) {
+            item.mx = targetMx;
+            item.my = targetMy;
+            item.hasPos = true;
+          } else if (Math.abs(targetMx - item.mx) > 0.35 || Math.abs(targetMy - item.my) > 0.35) {
+            item.mx += (targetMx - item.mx) * posAlpha;
+            item.my += (targetMy - item.my) * posAlpha;
+            stillMoving = true;
+          } else {
+            item.mx = targetMx;
+            item.my = targetMy;
+          }
+        }
+
+        const cssDeg = ((item.angle * 180) / Math.PI + 270).toFixed(1);
+        const proxStr = item.prox.toFixed(3);
+        const mxStr = `${item.mx.toFixed(1)}px`;
+        const myStr = `${item.my.toFixed(1)}px`;
+
+        if (cssDeg !== item.lastAngleStr) {
+          item.lastAngleStr = cssDeg;
+          item.el.style.setProperty('--lg-spec-angle', `${cssDeg}deg`);
+        }
+        if (proxStr !== item.lastProxStr) {
+          item.lastProxStr = proxStr;
+          item.el.style.setProperty('--lg-prox', proxStr);
+        }
+        if (item.prox > 0.001 || ptr.active) {
+          if (mxStr !== item.lastMxStr) {
+            item.lastMxStr = mxStr;
+            item.el.style.setProperty('--lg-mx', mxStr);
+          }
+          if (myStr !== item.lastMyStr) {
+            item.lastMyStr = myStr;
+            item.el.style.setProperty('--lg-my', myStr);
+          }
+        }
+      }
+
+      if (stillMoving) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        lastTime = 0;
+      }
+    };
+
+    const wake = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const onPointerMove = (event) => {
+      pointerRef.current.x = event.clientX;
+      pointerRef.current.y = event.clientY;
+      pointerRef.current.active = true;
+      wake();
+    };
+
+    const onPointerLeaveWindow = (event) => {
+      if (!event.relatedTarget) {
+        pointerRef.current.active = false;
+        wake();
+      }
+    };
+
+    const onWindowBlur = () => {
+      pointerRef.current.active = false;
+      wake();
+    };
+
+    const onScroll = () => {
+      if (pointerRef.current.active) wake();
+    };
+
+    const onResize = () => {
+      remeasureAll();
+      if (pointerRef.current.active) wake();
+    };
+
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => {
+        remeasureAll();
+        if (pointerRef.current.active) wake();
+      });
+      cardEls.forEach((el) => ro.observe(el));
+    }
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    document.addEventListener('mouseout', onPointerLeaveWindow, { passive: true });
+    window.addEventListener('blur', onWindowBlur);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+
+    if (pointerRef.current.active) {
+      wake();
+    }
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      ro?.disconnect();
+      window.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('mouseout', onPointerLeaveWindow);
+      window.removeEventListener('blur', onWindowBlur);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [routeKey]);
+}
 
 function normalizeRoutePath(rawHref) {
   const clean = rawHref.replace(/\.html$/i, '').replace(/\/+$/, '');
@@ -550,29 +796,23 @@ function Footer({ sceneAppearance }) {
   );
 }
 
-function PageFrame({ eyebrow, title, description, children, className = '', scrollable = false, sceneAppearance = 'dark' }) {
+function PageFrame({ eyebrow, title, description, children, className = '', sceneAppearance = 'dark' }) {
   return (
     <main className={`page-frame ${className}`.trim()}>
       <section className="page-panel">
         <div className="page-heading animate-on-load">
           {eyebrow ? (
-            scrollable ? (
-              <div className="page-eyebrow lg-frosted-badge">
-                {eyebrow}
-              </div>
-            ) : (
-              <GlassSurface
-                className="page-eyebrow"
-                material="regular"
-                appearance={sceneAppearance === 'light' ? 'light' : 'dark'}
-                adaptive={false}
-                radius="capsule"
-                bleed={14}
-                specular
-              >
-                {eyebrow}
-              </GlassSurface>
-            )
+            <GlassSurface
+              className="page-eyebrow"
+              material="regular"
+              appearance={sceneAppearance === 'light' ? 'light' : 'dark'}
+              adaptive={false}
+              radius="capsule"
+              bleed={14}
+              specular
+            >
+              {eyebrow}
+            </GlassSurface>
           ) : null}
           <h1>{title}</h1>
           {description ? <p>{description}</p> : null}
@@ -762,13 +1002,13 @@ function HomePage({ sceneAppearance }) {
   );
 }
 
-function AboutPage() {
+function AboutPage({ sceneAppearance }) {
   return (
     <PageFrame
-      scrollable
       eyebrow={<PersonIcon />}
       title="About me"
       description="My personal profile, academic background, technical focus, and creative interests."
+      sceneAppearance={sceneAppearance}
     >
       <div className="text-card lg-frosted-card animate-on-load">
         <p className="profile-summary">
@@ -806,13 +1046,13 @@ function AboutPage() {
   );
 }
 
-function AwardsPage() {
+function AwardsPage({ sceneAppearance }) {
   return (
     <PageFrame
-      scrollable
       eyebrow={<TrophyIcon />}
       title="Awards"
       description="Competition results and project recognition, presented consistently across the site."
+      sceneAppearance={sceneAppearance}
     >
       <div className="cards-stack">
         {awards.map((award) => (
@@ -838,13 +1078,13 @@ function AwardsPage() {
   );
 }
 
-function ProjectsPage() {
+function ProjectsPage({ sceneAppearance }) {
   return (
     <PageFrame
-      scrollable
       eyebrow={<CodeIcon />}
       title="My Projects"
       description="A curated selection of engineering projects, open-source codebases, and academic systems I have developed."
+      sceneAppearance={sceneAppearance}
     >
       <div className="projects-grid">
         {projects.map((project) => (
@@ -978,13 +1218,13 @@ function DeviceCard({ device }) {
   );
 }
 
-function DevicePage() {
+function DevicePage({ sceneAppearance }) {
   return (
     <PageFrame
-      scrollable
       eyebrow={<LaptopIcon />}
       title="My Devices"
       description="Devices I use for development, testing, gaming and daily work."
+      sceneAppearance={sceneAppearance}
     >
       <section className="devices">
         {devices.map((device) => (
@@ -1114,6 +1354,7 @@ export default function App() {
 
   useBodyLifecycle();
   useWindowGuards();
+  useFrostedCardsSpecular(location.pathname);
 
   useEffect(() => {
     const lenis = new Lenis({
@@ -1270,11 +1511,11 @@ export default function App() {
         <div className={`content-wrap ${currentPage === 'home' ? 'home-content' : ''}`}>
           <Routes location={location} key={location.pathname}>
             <Route path="/" element={<HomePage sceneAppearance={sceneAppearance} />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/projects" element={<ProjectsPage />} />
-            <Route path="/awards" element={<AwardsPage />} />
+            <Route path="/about" element={<AboutPage sceneAppearance={sceneAppearance} />} />
+            <Route path="/projects" element={<ProjectsPage sceneAppearance={sceneAppearance} />} />
+            <Route path="/awards" element={<AwardsPage sceneAppearance={sceneAppearance} />} />
             <Route path="/contact" element={<ContactPage sceneAppearance={sceneAppearance} />} />
-            <Route path="/device" element={<DevicePage />} />
+            <Route path="/device" element={<DevicePage sceneAppearance={sceneAppearance} />} />
             <Route path="/skills" element={<SkillPage sceneAppearance={sceneAppearance} />} />
             <Route path="/jailbreak" element={<RepositoryPage sceneAppearance={sceneAppearance} />} />
             <Route path="*" element={<NotFoundPage sceneAppearance={sceneAppearance} />} />

@@ -218,10 +218,14 @@ a:hover {
 }
 
 /* Matches @moerat/liquid-glass "regular" material (σ≈10px frost, lifted face,
-   cos^3 overhead specular bevel hairline) while scrolling natively on the
-   browser hardware compositor thread at locked 60/120Hz with zero Worker lag. */
+   pointer-reactive 2-pole specular bevel & proximity sheen) while scrolling natively
+   on the browser hardware compositor thread at locked 60/120Hz with zero Worker lag. */
 .lg-frosted-card,
 .lg-frosted-badge {
+    --lg-spec-angle: 135deg;
+    --lg-mx: 50%;
+    --lg-my: 0%;
+    --lg-prox: 0;
     position: relative;
     isolation: isolate;
     background:
@@ -235,6 +239,7 @@ a:hover {
     text-shadow: var(--glass-text-shadow);
     transition:
         transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
         color 0.4s ease,
         background-color 0.4s ease;
 }
@@ -247,21 +252,70 @@ a:hover {
     box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
 }
 
-/* Masked 1px cos^3 specular bevel hairline (bright top & bottom, subtle flanks) */
+/* Inner pointer-reactive glass sheen (sits above card glass face, behind card content) */
+.lg-frosted-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background:
+        radial-gradient(
+            320px circle at var(--lg-mx) var(--lg-my),
+            rgba(255, 255, 255, calc(0.115 * var(--lg-prox))) 0%,
+            rgba(92, 242, 255, calc(0.038 * var(--lg-prox))) 38%,
+            rgba(255, 255, 255, 0) 72%
+        ),
+        linear-gradient(
+            var(--lg-spec-angle),
+            rgba(255, 255, 255, 0.08) 0%,
+            rgba(255, 255, 255, 0) 36%,
+            rgba(255, 255, 255, 0) 74%,
+            rgba(255, 255, 255, 0.03) 100%
+        );
+    pointer-events: none;
+    z-index: -1;
+}
+
+.lg-frosted-card[data-glass-tone="light"]::before {
+    background:
+        radial-gradient(
+            320px circle at var(--lg-mx) var(--lg-my),
+            rgba(255, 255, 255, calc(0.42 * var(--lg-prox))) 0%,
+            rgba(2, 132, 199, calc(0.055 * var(--lg-prox))) 40%,
+            rgba(255, 255, 255, 0) 72%
+        ),
+        linear-gradient(
+            var(--lg-spec-angle),
+            rgba(255, 255, 255, 0.24) 0%,
+            rgba(255, 255, 255, 0) 38%,
+            rgba(255, 255, 255, 0) 74%,
+            rgba(255, 255, 255, 0.10) 100%
+        );
+}
+
+/* Masked 1.2px 2-pole specular bevel hairline + proximity cursor rim glint */
 .lg-frosted-card::after,
 .lg-frosted-badge::after {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    padding: 1px;
-    background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.46) 0%,
-        rgba(255, 255, 255, 0.13) 28%,
-        rgba(255, 255, 255, 0.11) 72%,
-        rgba(255, 255, 255, 0.28) 100%
-    );
+    padding: 1.2px;
+    background:
+        radial-gradient(
+            230px circle at var(--lg-mx) var(--lg-my),
+            rgba(255, 255, 255, calc(0.68 * var(--lg-prox))) 0%,
+            rgba(143, 247, 255, calc(0.32 * var(--lg-prox))) 38%,
+            rgba(255, 255, 255, 0) 72%
+        ),
+        linear-gradient(
+            var(--lg-spec-angle),
+            rgba(255, 255, 255, 0.50) 0%,
+            rgba(255, 255, 255, 0.15) 26%,
+            rgba(255, 255, 255, 0.08) 50%,
+            rgba(255, 255, 255, 0.14) 74%,
+            rgba(255, 255, 255, 0.32) 100%
+        );
     -webkit-mask:
         linear-gradient(#000 0 0) content-box,
         linear-gradient(#000 0 0);
@@ -271,23 +325,36 @@ a:hover {
         linear-gradient(#000 0 0);
     mask-composite: exclude;
     pointer-events: none;
-    z-index: 0;
+    z-index: 1;
 }
 
 .lg-frosted-card[data-glass-tone="light"]::after,
 .lg-frosted-badge[data-glass-tone="light"]::after {
-    background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.90) 0%,
-        rgba(255, 255, 255, 0.42) 32%,
-        rgba(255, 255, 255, 0.36) 68%,
-        rgba(255, 255, 255, 0.65) 100%
-    );
+    background:
+        radial-gradient(
+            230px circle at var(--lg-mx) var(--lg-my),
+            rgba(255, 255, 255, calc(0.95 * var(--lg-prox))) 0%,
+            rgba(2, 132, 199, calc(0.34 * var(--lg-prox))) 40%,
+            rgba(255, 255, 255, 0) 72%
+        ),
+        linear-gradient(
+            var(--lg-spec-angle),
+            rgba(255, 255, 255, 0.92) 0%,
+            rgba(255, 255, 255, 0.44) 28%,
+            rgba(255, 255, 255, 0.30) 50%,
+            rgba(255, 255, 255, 0.40) 72%,
+            rgba(255, 255, 255, 0.68) 100%
+        );
 }
 
 @media (hover: hover) and (pointer: fine) {
     .lg-frosted-card:hover {
         transform: translateY(-3px);
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
+    }
+
+    .lg-frosted-card[data-glass-tone="light"]:hover {
+        box-shadow: 0 16px 34px rgba(15, 23, 42, 0.18);
     }
 }
 
@@ -914,6 +981,13 @@ body.no-scroll-page .page-panel {
     font-size: 1.22rem;
     line-height: 1.35;
     margin: 4px 0 10px;
+    transition: color 0.22s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .award-card:hover h3 {
+        color: var(--glass-accent);
+    }
 }
 
 .award-list p {
@@ -964,6 +1038,13 @@ body.no-scroll-page .page-panel {
     line-height: 1.32;
     color: var(--glass-accent);
     font-weight: 700;
+    transition: color 0.22s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .project-card:hover .project-header h3 {
+        color: var(--glass-accent-hover);
+    }
 }
 
 .github-link-icon,
@@ -1076,6 +1157,10 @@ body.no-scroll-page .page-panel {
     .device-card:hover .device-visual-img {
         transform: translateY(-4px) scale(1.04);
     }
+
+    .device-card:hover h3 {
+        color: var(--glass-accent);
+    }
 }
 
 .device-info-content {
@@ -1095,6 +1180,7 @@ body.no-scroll-page .page-panel {
     display: flex;
     align-items: center;
     justify-content: center;
+    transition: color 0.22s ease;
 }
 
 .device-card h4 {

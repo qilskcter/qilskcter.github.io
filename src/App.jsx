@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Routes, Route, Link, useLocation, useNavigate } from 'react-router-dom';
+import Lenis from 'lenis';
 import {
   GlassButton,
   GlassHighlight,
@@ -480,7 +481,7 @@ function Navbar({ menuOpen, setMenuOpen, activePath, sceneAppearance }) {
       </GlassButton>
 
       {menuOpen && (
-        <div className="mobile-nav-overlay" onClick={() => setMenuOpen(false)}>
+        <div className="mobile-nav-overlay" data-lenis-prevent onClick={() => setMenuOpen(false)}>
           <GlassSurface
             className="mobile-nav-sheet"
             material="regular"
@@ -543,7 +544,7 @@ function Footer({ sceneAppearance }) {
         bleed={16}
         specular
       >
-        <p>© 2026 qilskcter | Built with ❤️</p>
+        <p>© 2021–{new Date().getFullYear()} qilskcter | Built with ❤️</p>
       </GlassSurface>
     </div>
   );
@@ -983,7 +984,7 @@ function DevicePage() {
       scrollable
       eyebrow={<LaptopIcon />}
       title="My Devices"
-      description="Devices I use for development, testing, and daily work."
+      description="Devices I use for development, testing, gaming and daily work."
     >
       <section className="devices">
         {devices.map((device) => (
@@ -1102,6 +1103,7 @@ export default function App() {
   const [sceneAppearance, setSceneAppearance] = useState('dark');
   const backdropImgRef = useRef(null);
   const samplerRef = useRef(null);
+  const lenisRef = useRef(null);
 
   const location = useLocation();
   const activePath = useMemo(() => normalizeRoutePath(location.pathname), [location.pathname]);
@@ -1112,6 +1114,25 @@ export default function App() {
 
   useBodyLifecycle();
   useWindowGuards();
+
+  useEffect(() => {
+    const lenis = new Lenis({
+      autoRaf: true,
+      lerp: 0.09,
+      smoothWheel: true,
+      smoothKeyboard: true,
+      syncTouch: false,
+      wheelMultiplier: 1,
+      allowNestedScroll: true,
+      stopInertiaOnNavigate: true,
+    });
+    lenisRef.current = lenis;
+
+    return () => {
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, []);
 
   const updateFrostedCardTones = useCallback(() => {
     const sampler = samplerRef.current;
@@ -1148,8 +1169,16 @@ export default function App() {
   }, [handleBackdropReady]);
 
   useEffect(() => {
-    window.scrollTo(0, 0);
-    const rafId = window.requestAnimationFrame(updateFrostedCardTones);
+    if (lenisRef.current) {
+      lenisRef.current.reset();
+      lenisRef.current.scrollTo(0, { immediate: true, force: true });
+    } else {
+      window.scrollTo(0, 0);
+    }
+    const rafId = window.requestAnimationFrame(() => {
+      lenisRef.current?.resize();
+      updateFrostedCardTones();
+    });
     return () => window.cancelAnimationFrame(rafId);
   }, [location.pathname, updateFrostedCardTones]);
 
@@ -1184,10 +1213,16 @@ export default function App() {
 
     const syncScrollMode = () => {
       const isCompactViewport = window.innerWidth <= 768 || window.innerHeight <= 740;
-      if (!isCompactViewport && nonScrollPages.includes(currentPage)) {
-        document.body.classList.add('no-scroll-page');
+      const isNoScrollPage = !isCompactViewport && nonScrollPages.includes(currentPage);
+
+      document.body.classList.toggle('no-scroll-page', isNoScrollPage);
+      document.body.classList.toggle('lock-scroll', menuOpen);
+
+      if (menuOpen || isNoScrollPage) {
+        lenisRef.current?.stop();
       } else {
-        document.body.classList.remove('no-scroll-page');
+        lenisRef.current?.start();
+        lenisRef.current?.resize();
       }
     };
 
@@ -1198,7 +1233,7 @@ export default function App() {
       window.removeEventListener('resize', syncScrollMode);
       document.body.classList.remove('no-scroll-page');
     };
-  }, [currentPage]);
+  }, [currentPage, menuOpen]);
 
   return (
     <GlassScene

@@ -48,6 +48,25 @@ html {
     -webkit-text-size-adjust: 100%;
 }
 
+html.lenis,
+html.lenis body:not(.lock-scroll):not(.no-scroll-page) {
+    height: auto;
+}
+
+.lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+}
+
+.lenis [data-lenis-prevent],
+.lenis [data-lenis-prevent-wheel],
+.lenis [data-lenis-prevent-touch] {
+    overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+    overflow: clip;
+}
+
 body {
     font-family: 'Fira Code', monospace;
     margin: 0;
@@ -1044,8 +1063,10 @@ body.no-scroll-page .page-panel {
 }
 
 .device-visual-img {
-    max-width: 82%;
-    max-height: 100%;
+    width: auto;
+    height: auto;
+    max-width: min(152px, 78%);
+    max-height: 118px;
     object-fit: contain;
     filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.36));
     transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
@@ -1543,6 +1564,11 @@ body.no-scroll-page .page-panel {
     .device-image-container {
         height: 118px;
         margin-bottom: 10px;
+    }
+
+    .device-visual-img {
+        max-width: min(140px, 76%);
+        max-height: 104px;
     }
 
     .device-card h3,

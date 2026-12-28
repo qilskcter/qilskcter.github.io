@@ -34,12 +34,17 @@ export const awards = [
     title: 'Third Prize - Expanded HCM-UTE Hackathon 2025',
     description: 'Co-developed "ByteEdu", a decentralized Learn-to-Earn and education governance platform powered by Blockchain (Web3). The system utilizes Smart Contracts, Learn Tokens, and Soulbound NFTs to create a self-sustaining and transparent educational ecosystem.',
     tags: ['Web3', 'Smart Contract', 'Soulbound NFT', 'DAO', 'Teamwork'],
+  },
+  {
+    title: 'Consolation Prize - HCM-UTE CTF 2026',
+    description: 'Participated in the HCM-UTE CTF 2026 competition and received a consolation prize for outstanding performance.',
+    tags: ['Cybersecurity', 'CTF', 'Penetration Testing'],
   }
 ];
 
 export const aboutProfile = {
   summary:
-    'I am Nguyen Dinh Khanh, an Information Technology (IT) student at Ho Chi Minh City University of Technology and Engineering (HCM-UTE). Driven by a passion for algorithmic optimization, low-level hardware customisation, and product thinking, I strive to build intelligent solutions that seamlessly bridge the gap between complex engineering and refined user experiences.',
+    'I am Nguyen Dinh Khanh, an Information Technology, specializing in Artificial Intelligence student at Ho Chi Minh City University of Technology and Engineering (HCM-UTE). Driven by a passion for algorithmic optimization, low-level hardware customisation, and product thinking, I strive to build intelligent solutions that seamlessly bridge the gap between complex engineering and refined user experiences.',
   details: [
     'Academic Foundation: Currently pursuing a Engineer of Information Technology with a specialized focus on Artificial Intelligence. My core academic research centers on core AI search methods (Uninformed, Informed, and Local Search) and data structure optimization using Python.',
     'Algorithm Visualization & Projects: Experienced in developing interactive software simulations, such as a Vacuum Cleaner Pathfinding Visualizer, designed to demonstrate and optimize pathfinding logic in real-time environments.',
@@ -86,20 +91,26 @@ export const projects = [
     tags: ['Java', 'Database', 'SQL', 'OOP', 'Software Engineering'],
     github: 'https://github.com/NguyenNguyen0210/quan-ly-khach-san',
   },
+  {
+    title: 'Fake Voice Detection',
+    description: 'A voice biometrics security system built with PyTorch that distinguishes live human voice from speaker replay attacks using a ResNet18, Bidirectional GRU, and Multi-Head Self-Attention architecture. Includes a multi-backend audio pipeline supporting common formats (.wav, .mp3, .m4a, .flac, etc.), Docker deployment, and an interactive Streamlit web app.',
+    tags: ['Python', 'PyTorch', 'Voice Biometrics', 'Machine Learning', 'Deep Learning', 'ResNet18', 'GRU', 'Self-Attention', 'Docker', 'Streamlit'],
+    github: 'https://github.com/qilskcter/fake-voice-detection',
+  }
 ];
 
 export const devices = [
   {
     title: 'MacBook Pro (14-inch, Nov 2023)',
     subtitle: 'My main device for doing stuff.',
-    specs: ['Apple M3', '8GB LPDDR5 Unified Memory', 'Apple M3 10-core GPU', '512GB Apple NVMe SSD', 'macOS Sonoma 14.8.4', 'Silver'],
+    specs: ['Apple M3', '8GB LPDDR5 Unified Memory', 'Apple M3 10-core GPU', '512GB Apple NVMe SSD', 'macOS Golden Gate 27.3.1', 'Silver'],
     image: '/assets/devices/macbook.png',
     icon: 'laptop',
   },
   {
     title: 'Lenovo ThinkPad E490',
     subtitle: 'Secondary laptop.',
-    specs: ['Intel® Core™ i5-8265U', '20GB DDR4 2400MHz', 'Intel® UHD Graphics 620', '512GB PCIe NVMe SSD', 'Arch Linux', 'Black'],
+    specs: ['Intel® Core™ i5-8265U', '20GB DDR4 2400MHz', 'Intel® UHD Graphics 620', '512GB PCIe NVMe SSD', { html: '<a href="https://github.com/qilskcter/linux-customizations" target="_blank" rel="noreferrer">Arch Linux</a>' }, 'Black'],
     image: '/assets/devices/e490.png',
     icon: 'laptop',
   },
@@ -118,16 +129,23 @@ export const devices = [
     icon: 'laptop',
   },
   {
+    title: 'Gaming PC',
+    subtitle: 'My main gaming machine.',
+    specs: ['ASUS TUF GAMING B760M-PLUS WIFI D4','Intel® Core™ i5-14400F', '32GB DDR4 3200MHz', 'NVIDIA GeForce RTX™ 5050 8GB', '1.5TB PCIe NVMe SSD', 'Windows 11', 'Black'],
+    image: '/assets/devices/gamingpc.png',
+    icon: 'pc',
+  },
+  {
     title: 'iPhone 15 Pro Max',
     subtitle: 'I use this device everyday.',
-    specs: ['Apple A17 Pro', '8GB LPDDR5X RAM', '256GB Apple NVMe', 'iOS 18.4RC', 'Natural Titanium'],
+    specs: ['Apple A17 Pro', '8GB LPDDR5X RAM', '256GB Apple NVMe', 'iOS 18.7.8', 'Natural Titanium'],
     image: '/assets/devices/15promax.png',
     icon: 'phone',
   },
   {
     title: 'iPhone 11 Pro',
     subtitle: 'This device for testing iOS Betas.',
-    specs: ['Apple A13 Bionic', '4GB LPDDR4 RAM', '64GB Apple NVMe', 'iOS 27.0', 'Midnight Green'],
+    specs: ['Apple A13 Bionic', '4GB LPDDR4 RAM', '64GB Apple NVMe', 'iOS 27.0.1', 'Midnight Green'],
     image: '/assets/devices/11pro.png',
     icon: 'phone',
   },
@@ -137,13 +155,6 @@ export const devices = [
     specs: ['Apple A8', '1GB LPDDR3 RAM', '16GB Apple NVMe', { html: 'iOS 12.5.4 (Jailbroken with <a href="https://checkra.in" target="_blank" rel="noreferrer">checkra1n</a>)' }, 'Space Gray'],
     image: '/assets/devices/6.png',
     icon: 'phone',
-  },
-  {
-    title: 'iPad Pro (3rd-Generation)',
-    subtitle: 'I love this iPad.',
-    specs: ['Apple M1', '8GB LPDDR4X Unified Memory', 'Apple M1 8-core GPU', '128GB Apple NVMe', 'iPadOS 26.0', 'Space Gray'],
-    image: '/assets/devices/ipad.png',
-    icon: 'tablet',
   },
   {
     title: 'OnePlus 7',
